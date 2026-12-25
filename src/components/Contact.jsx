@@ -1,14 +1,39 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { Send, Mail, MapPin, Phone, CheckCircle, AlertCircle, Loader2, FileText, Download } from 'lucide-react';
+import emailjs from '@emailjs/browser';
+import { Send, Mail, MapPin, Phone, CheckCircle, AlertCircle, Loader2, FileText, Download, Copy, Check } from 'lucide-react';
 import { FaLinkedin } from 'react-icons/fa';
 import { heroData } from '../data/portfolioData';
 
 export function Contact() {
   const formRef = useRef(null);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [status, setStatus] = useState('idle'); // 'idle' | 'sending' | 'success' | 'error'
+  const [status, setStatus] = useState('idle'); // 'idle' | 'sending' | 'success' | 'mailto' | 'error'
+  const [copied, setCopied] = useState(false);
+
+  const emailjsServiceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+  const emailjsTemplateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+  const emailjsPublicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+  const hasEmailJs = Boolean(emailjsServiceId && emailjsTemplateId && emailjsPublicKey);
+
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(`Portfolio Inquiry from ${formData.name || 'Visitor'}`);
+    const body = encodeURIComponent(
+      `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`
+    );
+    return `mailto:${heroData.email}?subject=${subject}&body=${body}`;
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(heroData.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -16,25 +41,43 @@ export function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) return;
 
-    setStatus('sending');
+    if (hasEmailJs) {
+      setStatus('sending');
+      try {
+        await emailjs.send(
+          emailjsServiceId,
+          emailjsTemplateId,
+          {
+            from_name: formData.name.trim(),
+            from_email: formData.email.trim(),
+            message: formData.message.trim(),
+            to_email: heroData.email,
+          },
+          { publicKey: emailjsPublicKey }
+        );
 
-    // Simulate sending or trigger confetti on success
-    setTimeout(() => {
-      setStatus('success');
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#22d3ee', '#a855f7', '#34d399', '#f43f5e'],
-      });
+        setStatus('success');
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#22d3ee', '#a855f7', '#34d399', '#f43f5e'],
+        });
 
-      if (formRef.current) formRef.current.reset();
-      setFormData({ name: '', email: '', message: '' });
+        if (formRef.current) formRef.current.reset();
+        setFormData({ name: '', email: '', message: '' });
+        setTimeout(() => setStatus('idle'), 5000);
+      } catch {
+        setStatus('error');
+      }
+      return;
+    }
 
-      setTimeout(() => setStatus('idle'), 5000);
-    }, 1200);
+    // Honest fallback when EmailJS env vars aren't configured: open prefilled email draft
+    window.location.href = buildMailtoHref();
+    setStatus('mailto');
   };
 
   return (
@@ -86,18 +129,29 @@ export function Contact() {
             </p>
 
             <div className="space-y-4 pt-2">
-              <a
-                href={`mailto:${heroData.email}`}
-                className="flex items-center gap-3.5 text-sm text-gray-200 hover:text-cyan-300 transition-colors"
-              >
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
-                  <Mail size={18} />
-                </div>
-                <div>
-                  <div className="text-xs text-gray-400">Email</div>
-                  <div className="font-semibold">{heroData.email}</div>
-                </div>
-              </a>
+              <div className="flex items-center justify-between gap-2">
+                <a
+                  href={`mailto:${heroData.email}`}
+                  className="flex items-center gap-3.5 text-sm text-gray-200 hover:text-cyan-300 transition-colors min-w-0"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+                    <Mail size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs text-gray-400">Email</div>
+                    <div className="font-semibold truncate">{heroData.email}</div>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  aria-label="Copy email address"
+                  title="Copy email"
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 transition-colors cursor-pointer shrink-0"
+                >
+                  {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                </button>
+              </div>
 
               <a
                 href={`tel:${heroData.phone}`}
@@ -232,15 +286,28 @@ export function Contact() {
             {/* Status Alert */}
             {status === 'success' && (
               <div className="p-3.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm flex items-center gap-2">
-                <CheckCircle size={18} />
+                <CheckCircle size={18} className="shrink-0" />
                 <span>Thank you! Your message has been sent successfully.</span>
+              </div>
+            )}
+
+            {status === 'mailto' && (
+              <div className="p-3.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 text-xs sm:text-sm flex items-start gap-2">
+                <Mail size={18} className="shrink-0 mt-0.5 text-cyan-400" />
+                <span>
+                  Your email app should open with this draft ready to send to{' '}
+                  <a href={buildMailtoHref()} className="underline font-semibold text-white hover:text-cyan-300">
+                    {heroData.email}
+                  </a>
+                  . If nothing opened, copy the email address on the left.
+                </span>
               </div>
             )}
 
             {status === 'error' && (
               <div className="p-3.5 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs sm:text-sm flex items-center gap-2">
-                <AlertCircle size={18} />
-                <span>Something went wrong. Please try again or email directly.</span>
+                <AlertCircle size={18} className="shrink-0" />
+                <span>Something went wrong. Please try again or email {heroData.email} directly.</span>
               </div>
             )}
 
@@ -257,7 +324,8 @@ export function Contact() {
                 </>
               ) : (
                 <>
-                  <span>Send Message ✦</span>
+                  <Send size={16} />
+                  <span>{hasEmailJs ? 'Send Message' : 'Draft & Send Email'}</span>
                 </>
               )}
             </button>

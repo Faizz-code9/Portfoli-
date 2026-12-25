@@ -1,13 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { experienceData } from '../data/portfolioData';
-import { Briefcase, Laptop, Layers, Terminal } from 'lucide-react';
+import { Briefcase, GraduationCap, Laptop, Layers, Terminal } from 'lucide-react';
 
 const icons = [
-  <Laptop className="w-5 h-5 text-cyan-400" />,
-  <Layers className="w-5 h-5 text-emerald-400" />,
-  <Briefcase className="w-5 h-5 text-purple-400" />,
-  <Terminal className="w-5 h-5 text-amber-400" />,
+  <Laptop key="laptop" className="w-5 h-5 text-cyan-400" />,
+  <Terminal key="terminal" className="w-5 h-5 text-amber-400" />,
+  <Layers key="layers" className="w-5 h-5 text-emerald-400" />,
+  <GraduationCap key="grad" className="w-5 h-5 text-purple-400" />,
+  <Briefcase key="briefcase" className="w-5 h-5 text-green-400" />,
 ];
 
 export function Experience() {
@@ -28,7 +29,7 @@ export function Experience() {
           Work Experience & Roles
         </h2>
         <p className="text-gray-400 mt-4 max-w-2xl mx-auto text-base sm:text-lg">
-          A track record of engineering scalable frontend architectures, high-traffic APIs, and delightful web animations.
+          Building R&D security and AI systems, teaching core CS courses, and leading campus initiatives.
         </p>
       </motion.div>
 

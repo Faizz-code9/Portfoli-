@@ -183,7 +183,7 @@ The optimized production bundle will be generated in the `dist/` directory.
 - 🎓 **Education:** B.Tech CSE (AIML), PES University
 - 🌐 **LinkedIn:** [mohammed-faizan-9a69a4357](https://www.linkedin.com/in/mohammed-faizan-9a69a4357/)
 - 💻 **GitHub:** [@Faizz-code9](https://github.com/Faizz-code9)
-- 📧 **Email:** [faizzz9842@gmail.com](mailto:faizzz9842@gmail.com)
+- 📧 **Email:** [madmaxboi.98@gmail.com](mailto:madmaxboi.98@gmail.com)
 
 ---
 
